@@ -5,7 +5,7 @@
   "author": "",
   "license": "MIT",
   "engines": {
-    "node": "14.x"
+    "node": ">=22"
   },
   "scripts": {
     "prebuild": "rimraf dist",
@@ -17,7 +17,7 @@
     "migrate": "npm run typeorm -- migration:run -c migration",
     "migrate:down": "npm run typeorm -- migration:revert -c migration",
     "start:prod": "nest start",
-    "start:dev": "NODE_ENV=development TZ=UTC nest start --watch",
+    "start:dev": "cross-env NODE_ENV=development TZ=UTC nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start": "pm2-runtime start pm2.config.js --env production",
     "test": "jest --verbose",
@@ -82,6 +82,7 @@
     "@types/supertest": "2.0.11",
     "@typescript-eslint/eslint-plugin": "2.26.0",
     "@typescript-eslint/parser": "2.26.0",
+    "cross-env": "7.0.3",
     "eslint": "6.8.0",
     "eslint-config-prettier": "6.10.1",
     "eslint-plugin-import": "2.20.2",

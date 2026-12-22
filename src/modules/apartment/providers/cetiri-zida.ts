@@ -41,7 +41,7 @@ export class CetiriZidaProvider implements Provider {
   };
 
   get apartmentBaseUrl() {
-    return `${this.apiBaseUrl}/v5/eds`;
+    return `${this.apiBaseUrl}/v6/eds`;
   }
 
   get searchUrl() {
@@ -242,7 +242,8 @@ export class CetiriZidaProvider implements Provider {
       apartmentData?.lastBoostedAt ||
       apartmentData?.renewedAt;
     let location;
-    const { latitude, longitude } = apartmentData;
+    // v6 API returns coordinates in a nested location object
+    const { latitude, longitude } = apartmentData?.location || apartmentData;
     if (latitude && longitude) {
       location = {
         latitude: Number(latitude),

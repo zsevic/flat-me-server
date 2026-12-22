@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Transactional } from 'typeorm-transactional-cls-hooked';
 import { ApartmentService } from 'modules/apartment/apartment.service';
@@ -21,7 +21,7 @@ import { UserService } from 'modules/user/user.service';
 import { SAVING_APARTMENT_LIST_FROM_PROVIDERS_CRON_JOB } from './tasks.constants';
 
 @Injectable()
-export class TasksService {
+export class TasksService implements OnApplicationBootstrap {
   private readonly logger = new Logger(TasksService.name);
 
   constructor(
@@ -32,6 +32,13 @@ export class TasksService {
     private readonly tokenService: TokenService,
     private readonly userService: UserService,
   ) {}
+
+  onApplicationBootstrap(): void {
+    if (process.env.RUN_SCRAPER_ON_STARTUP !== 'true') return;
+
+    // not awaited, so the server starts listening while scraping runs
+    this.handleSavingApartmentListFromProviders();
+  }
 
   private shouldRunCronJob() {
     return process.env?.NODE_APP_INSTANCE === '0';

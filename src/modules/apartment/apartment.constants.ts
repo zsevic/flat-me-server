@@ -1,11 +1,6 @@
 export const FURNISHED = ['yes', 1];
 
-export const PROVIDERS = [
-  'cetiriZida',
-  'cityExpert',
-  'haloOglasi',
-  'sasoMange',
-];
+export const PROVIDERS = ['cetiriZida', 'cityExpert', 'haloOglasi'];
 
 export const apartmentStatusHidden = 'hidden';
 

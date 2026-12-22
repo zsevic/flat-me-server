@@ -1,7 +1,12 @@
 import axios, { AxiosRequestConfig } from 'axios';
-import { DEFAULT_TIMEOUT } from 'common/constants';
+import { DEFAULT_TIMEOUT, DEFAULT_USER_AGENT } from 'common/constants';
 import { FilterDto } from 'modules/filter/dto/filter.dto';
 import { Provider } from './provider.interface';
+
+// some providers (e.g. HaloOglasi) reject requests without a browser-like User-Agent
+if (axios.defaults?.headers?.common) {
+  axios.defaults.headers.common['User-Agent'] = DEFAULT_USER_AGENT;
+}
 
 export function createRequest(filter: FilterDto) {
   return {
