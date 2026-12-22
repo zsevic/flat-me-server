@@ -103,6 +103,7 @@ describe('TasksService', () => {
         ).toHaveBeenNthCalledWith(
           index + 1,
           filterService.getInitialFilter(filter),
+          {},
         );
       });
     });

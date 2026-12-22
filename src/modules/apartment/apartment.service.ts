@@ -22,6 +22,13 @@ import { FoundApartmentListParamsDto } from './dto/found-apartment-list-params.d
 import { BaseProvider } from './providers';
 import { Provider } from './providers/provider.interface';
 
+export interface SaveApartmentListOptions {
+  fullSync?: boolean;
+}
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
 @Injectable()
 export class ApartmentService {
   private readonly logger = new Logger(ApartmentService.name);
@@ -40,6 +47,7 @@ export class ApartmentService {
   private async findAndSaveApartmentsFromProviders(
     providerRequests,
     filter: FilterDto,
+    options: SaveApartmentListOptions = {},
   ) {
     const newRequests = [];
 
@@ -57,18 +65,22 @@ export class ApartmentService {
           apartments,
           provider,
         );
-        if (foundApartments.length === 0) {
+        // incremental runs stop paginating at the first page without new apartments,
+        // a full sync goes through all pages
+        if (foundApartments.length === 0 && !options.fullSync) {
           continue;
         }
 
-        try {
-          this.logger.log(
-            `Saving ${foundApartments.length} new apartment(s) from ${provider.providerName} for ${filter.rentOrSale}, page ${filter.pageNumber}`,
-          );
-          await this.apartmentRepository.saveApartmentList(foundApartments);
-        } catch (error) {
-          this.logger.error(error.message);
-          continue;
+        if (foundApartments.length > 0) {
+          try {
+            this.logger.log(
+              `Saving ${foundApartments.length} new apartment(s) from ${provider.providerName} for ${filter.rentOrSale}, page ${filter.pageNumber}`,
+            );
+            await this.apartmentRepository.saveApartmentList(foundApartments);
+          } catch (error) {
+            this.logger.error(error.message);
+            continue;
+          }
         }
 
         const hasNextPage = provider.hasNextPage(
@@ -93,6 +105,7 @@ export class ApartmentService {
         return this.findAndSaveApartmentsFromProviders(
           newRequests,
           filterWithNextPage,
+          options,
         );
       }
     } catch (error) {
@@ -151,6 +164,9 @@ export class ApartmentService {
       }
 
       try {
+        if (provider.requestDelayMs) {
+          await sleep(provider.requestDelayMs);
+        }
         const apartmentData = await provider.createRequestForApartment(
           apartmentInfo.apartmentId,
           apartmentInfo.url,
@@ -259,11 +275,18 @@ export class ApartmentService {
     return false;
   }
 
-  async saveApartmentListFromProviders(filter: FilterDto) {
+  async saveApartmentListFromProviders(
+    filter: FilterDto,
+    options: SaveApartmentListOptions = {},
+  ) {
     try {
       const providerRequests = this.baseProvider.getProviderRequests(filter);
 
-      return this.findAndSaveApartmentsFromProviders(providerRequests, filter);
+      return this.findAndSaveApartmentsFromProviders(
+        providerRequests,
+        filter,
+        options,
+      );
     } catch (error) {
       this.logger.error(error);
     }

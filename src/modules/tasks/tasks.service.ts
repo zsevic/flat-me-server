@@ -1,7 +1,10 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Transactional } from 'typeorm-transactional-cls-hooked';
-import { ApartmentService } from 'modules/apartment/apartment.service';
+import {
+  ApartmentService,
+  SaveApartmentListOptions,
+} from 'modules/apartment/apartment.service';
 import { FilterDto } from 'modules/filter/dto/filter.dto';
 import { filters } from 'modules/filter/filter.constants';
 import { Filter } from 'modules/filter/filter.interface';
@@ -23,6 +26,7 @@ import { SAVING_APARTMENT_LIST_FROM_PROVIDERS_CRON_JOB } from './tasks.constants
 @Injectable()
 export class TasksService implements OnApplicationBootstrap {
   private readonly logger = new Logger(TasksService.name);
+  private isSavingApartmentList = false;
 
   constructor(
     private readonly apartmentService: ApartmentService,
@@ -36,8 +40,9 @@ export class TasksService implements OnApplicationBootstrap {
   onApplicationBootstrap(): void {
     if (process.env.RUN_SCRAPER_ON_STARTUP !== 'true') return;
 
-    // not awaited, so the server starts listening while scraping runs
-    this.handleSavingApartmentListFromProviders();
+    // not awaited, so the server starts listening while scraping runs;
+    // full sync goes through all pages, to fill in apartments missed so far
+    this.handleSavingApartmentListFromProviders({ fullSync: true });
   }
 
   private shouldRunCronJob() {
@@ -47,15 +52,34 @@ export class TasksService implements OnApplicationBootstrap {
   @Cron(CronExpression.EVERY_10_MINUTES, {
     name: SAVING_APARTMENT_LIST_FROM_PROVIDERS_CRON_JOB,
   })
-  async handleSavingApartmentListFromProviders(): Promise<void> {
+  async handleSavingApartmentListFromProviders(
+    options: SaveApartmentListOptions = {},
+  ): Promise<void> {
     if (!this.shouldRunCronJob()) return;
+    if (this.isSavingApartmentList) {
+      this.logger.log(
+        `${SAVING_APARTMENT_LIST_FROM_PROVIDERS_CRON_JOB} skipped, previous run is still in progress`,
+      );
+      return;
+    }
+    this.isSavingApartmentList = true;
+    try {
+      await this.saveApartmentListFromProviders(options);
+    } finally {
+      this.isSavingApartmentList = false;
+    }
+  }
 
+  private async saveApartmentListFromProviders(
+    options: SaveApartmentListOptions,
+  ): Promise<void> {
     this.logCronJobStarted(SAVING_APARTMENT_LIST_FROM_PROVIDERS_CRON_JOB);
     const saveApartmentListFromProviders = [];
     for (const filter of filters) {
       saveApartmentListFromProviders.push(
         this.apartmentService.saveApartmentListFromProviders(
           this.filterService.getInitialFilter(filter),
+          options,
         ),
       );
     }

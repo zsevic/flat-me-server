@@ -4,6 +4,8 @@ import { Apartment } from '../apartment.interface';
 import { ApartmentRepository } from '../apartment.repository';
 
 export interface Provider {
+  // pause between apartment details requests, to avoid provider rate limits
+  requestDelayMs?: number;
   createRequest(filter: FilterDto);
   createRequestConfig(filter: FilterDto): AxiosRequestConfig;
   createRequestForApartment(apartmentId: string, url?: string);
